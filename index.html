@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ProTimer" />
+  <title>Fokus & Sport Timer</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(var(--safe-bottom) + 75px);
+      overflow-x: hidden;
+    }
+
+    /* Header & Status Bar */
+    header {
+      padding: 14px 18px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(15, 23, 42, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .status-pills {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill.active {
+      background: rgba(59, 130, 246, 0.25);
+      border-color: var(--primary);
+      color: #93c5fd;
+    }
+
+    /* Main Container */
+    main {
+      padding: 16px;
+      flex: 1;
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin: 0 0 12px 0;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      margin-top: 10px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      width: 100%;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #06281e;
+      width: 100%;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #271602;
+      width: 100%;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--card-light);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      border-radius: 9px;
+    }
+
+    /* Active Timer Display */
+    .timer-display-box {
+      text-align: center;
+      padding: 20px 14px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid var(--primary);
+      margin-bottom: 16px;
+    }
+
+    .timer-display-box.phase-work {
+      border-color: var(--success);
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.15), #0f172a);
+    }
+
+    .timer-display-box.phase-rest {
+      border-color: var(--warning);
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.15), #0f172a);
+    }
+
+    .timer-phase {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .timer-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin: 6px 0;
+    }
+
+    .timer-clock {
+      font-size: 3.8rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin: 10px 0;
+      line-height: 1;
+    }
+
+    .timer-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .exercise-preview-img {
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 14px;
+      margin: 10px auto;
+      display: block;
+      object-fit: contain;
+      background: rgba(0,0,0,0.3);
+    }
+
+    /* Exercise List */
+    .exercise-item {
+      background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .exercise-info strong {
+      display: block;
+      font-size: 0.98rem;
+    }
+
+    .exercise-info span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .preset-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 calc(var(--safe-bottom) + 4px);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.72rem;
+      padding: 4px 12px;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .nav-btn span.icon {
+      font-size: 1.35rem;
+    }
+
+    /* Fullscreen Visual Alert Overlay (Blink & Color Cycle) */
+    #visual-alert-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #visual-alert-overlay.active {
+      display: flex;
+    }
+
+    @keyframes screenBlink {
+      0%, 100% { background-color: #ffffff; color: #0f172a; }
+      50% { background-color: #0f172a; color: #ffffff; }
+    }
+
+    @keyframes colorCycle {
+      0% { background-color: #3b82f6; }
+      25% { background-color: #10b981; }
+      50% { background-color: #f59e0b; }
+      75% { background-color: #ec4899; }
+      100% { background-color: #3b82f6; }
+    }
+
+    .effect-blink {
+      animation: screenBlink 0.7s infinite;
+    }
+
+    .effect-color {
+      animation: colorCycle 3s infinite linear;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    .effect-image {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+
+    #alert-custom-img {
+      max-width: 90%;
+      max-height: 55vh;
+      border-radius: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: none;
+    }
+
+    .media-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>⏱️ ProTimer</h1>
+    <div class="status-pills">
+      <button id="headset-toggle" class="pill" onclick="cycleHeadsetMode()" title="Headset-Modus umschalten">
+        🎧 Auto
+      </button>
+      <button id="notif-btn" class="pill" onclick="requestNotificationPermission()">
+        🔔 Banner
+      </button>
+    </div>
+  </header>
+
+  <!-- Fullscreen Visual Alert Overlay (Lern-Timer Ablauf) -->
+  <div id="visual-alert-overlay" onclick="dismissVisualAlert()">
+    <img id="alert-custom-img" src="" alt="Hinweisbild" />
+    <h1 id="alert-title" style="font-size: 2rem; margin-bottom: 10px;">Zeit abgelaufen!</h1>
+    <p id="alert-subtitle" style="font-size: 1.1rem; opacity: 0.9; margin-bottom: 28px;">Tippe irgendwo, um zu beenden</p>
+    <button class="btn-primary" style="max-width: 240px; background: rgba(0,0,0,0.75); color: #fff; border: 2px solid #fff;">
+      Verstanden
+    </button>
+  </div>
+
+  <main>
+    <!-- ==================== TAB 1: SPORT-TIMER ==================== -->
+    <section id="tab-sport" class="tab-content active">
+      
+      <!-- Aktiver Workout-Player -->
+      <div id="sport-player" class="timer-display-box">
+        <div id="sport-phase" class="timer-phase">BEREIT</div>
+        <div id="sport-ex-name" class="timer-title">Workout starten</div>
+        <img id="sport-ex-img" class="exercise-preview-img" style="display:none;" alt="Übungsbild" />
+        <div id="sport-clock" class="timer-clock">00:00</div>
+        <div id="sport-sub" class="timer-sub">Wähle unten dein Workout oder füge Übungen hinzu</div>
+        
+        <div id="sport-manual-rep-box" style="display:none; margin-bottom: 12px;">
+          <button class="btn-success" onclick="completeManualSet()">✅ Satz erledigt → Pause starten</button>
+        </div>
+
+        <div class="grid-3">
+          <button id="sport-start-btn" class="btn-success" onclick="startOrResumeWorkout()">▶️ Start</button>
+          <button class="btn-warning" onclick="pauseWorkout()">⏸️ Pause</button>
+          <button class="btn-danger" onclick="stopWorkout()">⏹️ Stopp</button>
+        </div>
+      </div>
+
+      <!-- Gespeicherte Workouts verwalten -->
+      <div class="card">
+        <h2>
+          <span>🏋️ Meine Workouts</span>
+          <button class="btn-secondary btn-sm" onclick="createNewWorkout()">+ Neu</button>
+        </h2>
+        <div class="grid-2" style="align-items: center;">
+          <select id="workout-select" onchange="selectWorkout(this.value)"></select>
+          <button class="btn-danger btn-sm" onclick="deleteCurrentWorkout()">Workout löschen</button>
+        </div>
+        <label style="margin-top:12px;">
+          <input type="checkbox" id="sport-voice-enabled" checked onchange="saveSettings()" />
+          🗣️ Übungen & Pausen per Sprache ansagen
+        </label>
+        <label>
+          <input type="checkbox" id="sport-keep-awake" checked onchange="toggleWakeLockPreference()" />
+          ☀️ Bildschirm beim Training anlassen (optional)
+        </label>
+      </div>
+
+      <!-- Übungen im aktuellen Workout -->
+      <div class="card">
+        <h2>📋 Übungen im Workout</h2>
+        <div id="exercise-list"></div>
+      </div>
+
+      <!-- Neue Übung hinzufügen -->
+      <div class="card">
+        <h2>➕ Übung hinzufügen</h2>
+        <label>Name der Übung (wird angesagt)</label>
+        <input type="text" id="ex-name" placeholder="z. B. Liegestütze, Kniebeugen, Plank..." />
+
+        <div class="grid-2">
+          <div>
+            <label>Modus</label>
+            <select id="ex-mode" onchange="toggleExModeFields()">
+              <option value="time">⏱️ Nach Zeit (Sek.)</option>
+              <option value="reps_auto">🔄 Wiederholungen (mit Tempo)</option>
+              <option value="reps_manual">👆 Wiederholungen (manuell abhaken)</option>
+            </select>
+          </div>
+          <div id="ex-duration-box">
+            <label id="ex-duration-label">Dauer pro Satz (Sek.)</label>
+            <input type="number" id="ex-duration" value="30" min="1" />
+          </div>
+        </div>
+
+        <div id="ex-reps-box" class="grid-2" style="display:none;">
+          <div>
+            <label>Anzahl Wiederholungen</label>
+            <input type="number" id="ex-reps" value="12" min="1" />
+          </div>
+          <div id="ex-tempo-box">
+            <label>Sekunden pro Wdh.</label>
+            <input type="number" id="ex-tempo" value="3" min="1" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label>Sätze</label>
+            <input type="number" id="ex-sets" value="3" min="1" />
+          </div>
+          <div>
+            <label>Satzpause (Sek.)</label>
+            <input type="number" id="ex-rest-set" value="20" min="0" />
+          </div>
+          <div>
+            <label>Pause danach (Sek.)</label>
+            <input type="number" id="ex-rest-next" value="45" min="0" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Übungsbild (aus Medien)</label>
+            <select id="ex-image-select">
+              <option value="">Kein Bild</option>
+            </select>
+          </div>
+          <div>
+            <label>Start-Sound (aus Medien)</label>
+            <select id="ex-sound-select">
+              <option value="voice">Nur Sprachansage</option>
+              <option value="beep">Signalton + Sprache</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" style="margin-top: 14px;" onclick="addExercise()">Übung zum Workout speichern</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LERN-TIMER ==================== -->
+    <section id="tab-study" class="tab-content">
+      <div class="timer-display-box" id="study-player">
+        <div id="study-phase" class="timer-phase">FOKUS-MODUS</div>
+        <div id="study-clock" class="timer-clock">25:00</div>
+        <div id="study-sub" class="timer-sub">Ungestört lernen – Reaktion passt sich an Headset an</div>
+
+        <div class="grid-3">
+          <button class="btn-success" onclick="startStudyTimer()">▶️ Start</button>
+          <button class="btn-warning" onclick="pauseStudyTimer()">⏸️ Pause</button>
+          <button class="btn-danger" onclick="resetStudyTimer()">⏹️ Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⏳ Lernzeit wählen</h2>
+        <div class="preset-chips">
+          <div class="chip" onclick="setStudyMinutes(15)">15 Min.</div>
+          <div class="chip" onclick="setStudyMinutes(25)">25 Min. (Pomodoro)</div>
+          <div class="chip" onclick="setStudyMinutes(45)">45 Min.</div>
+          <div class="chip" onclick="setStudyMinutes(60)">60 Min.</div>
+          <div class="chip" onclick="setStudyMinutes(90)">90 Min.</div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Minuten</label>
+            <input type="number" id="study-min-input" value="25" min="0" max="300" onchange="updateStudyFromInputs()" />
+          </div>
+          <div>
+            <label>Sekunden</label>
+            <input type="number" id="study-sec-input" value="0" min="0" max="59" onchange="updateStudyFromInputs()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Szenario A: MIT HEADSET -->
+      <div class="card">
+        <h2>🎧 Reaktion: MIT Headset verbunden</h2>
+        <div class="grid-2">
+          <div>
+            <label>Ton abspielen</label>
+            <select id="study-hs-sound" onchange="saveSettings()">
+              <option value="gong">Sanfter Gong</option>
+              <option value="none">Kein Ton (Stumm)</option>
+            </select>
+          </div>
+          <div>
+            <label>Bildschirm-Effekt</label>
+            <select id="study-hs-visual" onchange="saveSettings()">
+              <option value="none">Kein Effekt</option>
+              <option value="blink">Bildschirm-Blinken</option>
+              <option value="color">Farbwechseleffekt</option>
+              <option value="image">Eigenes Bild anzeigen</option>
+            </select>
+          </div>
+        </div>
+        <label>Optionales Bild (wenn „Eigenes Bild“ gewählt)</label>
+        <select id="study-hs-image" onchange="saveSettings()">
+          <option value="">Kein Bild gewählt</option>
+        </select>
+      </div>
+
+      <!-- Szenario B: OHNE HEADSET -->
+      <div class="card">
+        <h2>🔇 Reaktion: OHNE Headset (Lautlos-Schutz)</h2>
+        <div class="grid-2">
+          <div>
+            <label>Ton abspielen</label>
+            <select id="study-nohs-sound" onchange="saveSettings()">
+              <option value="none">Kein Ton (Niemanden stören)</option>
+              <option value="gong">Sanfter Gong</option>
+            </select>
+          </div>
+          <div>
+            <label>Bildschirm-Effekt</label>
+            <select id="study-nohs-visual" onchange="saveSettings()">
+              <option value="color">Farbwechseleffekt</option>
+              <option value="blink">Bildschirm-Blinken</option>
+              <option value="image">Eigenes Bild anzeigen</option>
+              <option value="none">Kein Effekt</option>
+            </select>
+          </div>
+        </div>
+        <label>Optionales Bild (wenn „Eigenes Bild“ gewählt)</label>
+        <select id="study-nohs-image" onchange="saveSettings()">
+          <option value="">Kein Bild gewählt</option>
+        </select>
+
+        <button class="btn-secondary btn-sm" style="margin-top: 12px; width: 100%;" onclick="testStudyAlarm()">
+          👁️ Alarm für aktuellen Headset-Status testen
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: EIGENE MEDIEN (OFFLINE) ==================== -->
+    <section id="tab-media" class="tab-content">
+      <div class="card">
+        <h2>🖼️ Eigene Bilder speichern</h2>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
+          Lade Übungsfotos oder Motivationsbilder hoch. Sie werden 100 % offline auf deinem iPhone gespeichert.
+        </p>
+        <input type="file" id="upload-image-input" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'image')" />
+        <button class="btn-primary" onclick="document.getElementById('upload-image-input').click()">
+          + Bild aus Fotos/Dateien wählen
+        </button>
+        <div id="media-image-list" style="margin-top: 12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>🎵 Eigene Töne / Ansagen speichern</h2>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
+          Lade eigene MP3-, M4A- oder WAV-Dateien hoch (z. B. eigenen Gong oder Sprachmemo).
+        </p>
+        <input type="file" id="upload-audio-input" accept="audio/*" style="display:none;" onchange="handleMediaUpload(event, 'audio')" />
+        <button class="btn-primary" onclick="document.getElementById('upload-audio-input').click()">
+          + Tondatei wählen (.mp3 / .m4a / .wav)
+        </button>
+        <div id="media-audio-list" style="margin-top: 12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>ℹ️ Hinweise für iPhone & Sperrbildschirm</h2>
+        <ul style="font-size: 0.82rem; color: var(--muted); padding-left: 18px; line-height: 1.5;">
+          <li><strong>Hintergrund-Modus:</strong> Sobald ein Timer läuft, hält ein unhörbares Audiosignal die App aktiv – auch wenn du die Seitentaste drückst.</li>
+          <li><strong>Sperrbildschirm-Steuerung:</strong> Auf dem gesperrten Display siehst du die aktuelle Übung/Lernzeit im iOS-Player und kannst pausieren.</li>
+          <li><strong>Headset-Status:</strong> Oben rechts kannst du zwischen <em>Auto</em>, <em>Headset An</em> und <em>Headset Aus</em> wechseln.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('sport', this)">
+      <span class="icon">🏋️</span>
+      <span>Sport</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('study', this)">
+      <span class="icon">📚</span>
+      <span>Lernen</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('media', this)">
+      <span class="icon">🗂️</span>
+      <span>Bilder & Töne</span>
+    </button>
+  </nav>
+
+  <script>
+    /* ==================== SERVICE WORKER & NOTIFICATIONS ==================== */
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(console.error);
+    }
+
+    function updateNotifButton() {
+      const btn = document.getElementById('notif-btn');
+      if (!('Notification' in window)) {
+        btn.style.display = 'none';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        btn.textContent = '🔔 Banner An';
+        btn.classList.add('active');
+      } else {
+        btn.textContent = '🔕 Banner';
+        btn.classList.remove('active');
+      }
+    }
+
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        alert('Bitte füge die App zuerst über Safari („Teilen“ → „Zum Home-Bildschirm“) hinzu, um Banner-Mitteilungen zu aktivieren.');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateNotifButton();
+      if (perm === 'granted') {
+        sendBannerNotification('ProTimer bereit!', 'Banner-Mitteilungen im Sperrbildschirm sind aktiviert.');
+      }
+    }
+
+    async function sendBannerNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          reg.showNotification(title, {
+            body: body,
+            tag: 'protimer-alert',
+            renotify: true
+          });
+        } else {
+          new Notification(title, { body });
+        }
+      } catch (e) {
+        console.log('Notification fallback:', e);
+      }
+    }
+
+    /* ==================== BACKGROUND AUDIO KEEPALIVE (SPERRBILDSCHIRM) ==================== */
+    // Erzeugt ein unhörbares WAV-Audio-Loop, damit iOS die Web-App bei gesperrtem Bildschirm nicht einfriert
+    const silentAudio = new Audio();
+    silentAudio.loop = true;
+    silentAudio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+    let wakeLock = null;
+    async function requestWakeLock() {
+      if (!document.getElementById('sport-keep-awake').checked) return;
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function toggleWakeLockPreference() {
+      saveSettings();
+      if (document.getElementById('sport-keep-awake').checked && sportState.running) {
+        requestWakeLock();
+      } else {
+        releaseWakeLock();
+      }
+    }
+
+    function startBackgroundKeepAlive(title, artist) {
+      silentAudio.play().catch(() => {});
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: title || 'Timer läuft',
+          artist: artist || 'ProTimer Offline',
+          album: 'Fokus & Sport'
+        });
+        navigator.mediaSession.setActionHandler('play', () => {
+          if (sportState.paused) startOrResumeWorkout();
+          if (studyState.paused) startStudyTimer();
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          if (sportState.running) pauseWorkout();
+          if (studyState.running) pauseStudyTimer();
+        });
+      }
+    }
+
+    function stopBackgroundKeepAlive() {
+      if (!sportState.running && !studyState.running) {
+        silentAudio.pause();
+        releaseWakeLock();
+      }
+    }
+
+    /* ==================== HEADSET DETECTION ==================== */
+    let headsetMode = 'auto'; // 'auto' | 'on' | 'off'
+    let detectedHeadset = false;
+
+    async function checkAudioDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const outputs = devices.filter(d => d.kind === 'audiooutput' || d.kind === 'audioinput');
+        detectedHeadset = outputs.some(d => {
+          const label = (d.label || '').toLowerCase();
+          return label.includes('headphone') || label.includes('airpods') || label.includes('bluetooth') || label.includes('headset') || label.includes('beats');
+        });
+      } catch (e) {}
+      updateHeadsetUI();
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', checkAudioDevices);
+    }
+
+    function cycleHeadsetMode() {
+      if (headsetMode === 'auto') headsetMode = 'on';
+      else if (headsetMode === 'on') headsetMode = 'off';
+      else headsetMode = 'auto';
+      saveSettings();
+      updateHeadsetUI();
+    }
+
+    function isHeadsetActive() {
+      if (headsetMode === 'on') return true;
+      if (headsetMode === 'off') return false;
+      return detectedHeadset;
+    }
+
+    function updateHeadsetUI() {
+      const btn = document.getElementById('headset-toggle');
+      if (headsetMode === 'auto') {
+        btn.textContent = detectedHeadset ? '🎧 Auto (An)' : '🎧 Auto (Aus)';
+        btn.classList.toggle('active', detectedHeadset);
+      } else if (headsetMode === 'on') {
+        btn.textContent = '🎧 Headset: AN';
+        btn.classList.add('active');
+      } else {
+        btn.textContent = '🔇 Headset: AUS';
+        btn.classList.remove('active');
+      }
+    }
+
+    /* ==================== INDEXEDDB FÜR OFFLINE BILDER & TÖNE ==================== */
+    let db;
+    const DB_NAME = 'ProTimerMediaDB';
+    const STORE_NAME = 'mediaFiles';
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    function saveMediaToDB(item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e);
+      });
+    }
+
+    function getAllMediaFromDB() {
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+      });
+    }
+
+    function deleteMediaFromDB(id) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    async function handleMediaUpload(event, type) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const item = {
+          id: 'media_' + Date.now(),
+          name: file.name,
+          type: type, // 'image' or 'audio'
+          dataUrl: e.target.result
+        };
+        await saveMediaToDB(item);
+        event.target.value = '';
+        await refreshMediaLists();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    let cachedMedia = [];
+    async function refreshMediaLists() {
+      cachedMedia = await getAllMediaFromDB();
+      const images = cachedMedia.filter(m => m.type === 'image');
+      const audios = cachedMedia.filter(m => m.type === 'audio');
+
+      // Render Media Tab Lists
+      const imgList = document.getElementById('media-image-list');
+      imgList.innerHTML = images.length ? '' : '<p style="font-size:0.8rem;color:var(--muted);">Noch keine Bilder gespeichert.</p>';
+      images.forEach(img => {
+        imgList.innerHTML += `
+          <div class="media-item">
+            <span>🖼️ ${escapeHtml(img.name)}</span>
+            <button class="btn-danger btn-sm" onclick="removeMedia('${img.id}')">Löschen</button>
+          </div>`;
+      });
+
+      const audList = document.getElementById('media-audio-list');
+      audList.innerHTML = audios.length ? '' : '<p style="font-size:0.8rem;color:var(--muted);">Noch keine Tondateien gespeichert.</p>';
+      audios.forEach(aud => {
+        audList.innerHTML += `
+          <div class="media-item">
+            <span>🎵 ${escapeHtml(aud.name)}</span>
+            <div>
+              <button class="btn-secondary btn-sm" onclick="playCustomAudio('${aud.id}')">▶️</button>
+              <button class="btn-danger btn-sm" onclick="removeMedia('${aud.id}')">Löschen</button>
+            </div>
+          </div>`;
+      });
+
+      // Update Dropdowns across App
+      const imgOptions = '<option value="">Kein Bild</option>' +
+        images.map(i => `<option value="${i.id}">🖼️ ${escapeHtml(i.name)}</option>`).join('');
+      document.getElementById('ex-image-select').innerHTML = imgOptions;
+      document.getElementById('study-hs-image').innerHTML = imgOptions;
+      document.getElementById('study-nohs-image').innerHTML = imgOptions;
+
+      const exSoundSelect = document.getElementById('ex-sound-select');
+      exSoundSelect.innerHTML = `
+        <option value="voice">Nur Sprachansage</option>
+        <option value="beep">Signalton + Sprache</option>
+        ${audios.map(a => `<option value="${a.id}">🎵 ${escapeHtml(a.name)}</option>`).join('')}
+      `;
+
+      const studyAudioOptions = (defaultChoice) => `
+        <option value="gong" ${defaultChoice === 'gong' ? 'selected' : ''}>Sanfter Gong</option>
+        <option value="none" ${defaultChoice === 'none' ? 'selected' : ''}>Kein Ton (Stumm)</option>
+        ${audios.map(a => `<option value="${a.id}">🎵 ${escapeHtml(a.name)}</option>`).join('')}
+      `;
+      const prevHsSound = document.getElementById('study-hs-sound').value || 'gong';
+      const prevNohsSound = document.getElementById('study-nohs-sound').value || 'none';
+      document.getElementById('study-hs-sound').innerHTML = studyAudioOptions('gong');
+      document.getElementById('study-nohs-sound').innerHTML = studyAudioOptions('none');
+      document.getElementById('study-hs-sound').value = prevHsSound;
+      document.getElementById('study-nohs-sound').value = prevNohsSound;
+    }
+
+    async function removeMedia(id) {
+      await deleteMediaFromDB(id);
+      await refreshMediaLists();
+    }
+
+    function getMediaDataUrl(id) {
+      const found = cachedMedia.find(m => m.id === id);
+      return found ? found.dataUrl : null;
+    }
+
+    /* ==================== AUDIO & SPEECH SYNTHESIS ==================== */
+    const activeCustomPlayer = new Audio();
+
+    function playCustomAudio(id) {
+      const url = getMediaDataUrl(id);
+      if (!url) return;
+      activeCustomPlayer.src = url;
+      activeCustomPlayer.play().catch(console.error);
+    }
+
+    function playSynthesizedTone(type = 'beep') {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'gong') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(528, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(264, ctx.currentTime + 1.5);
+          gain.gain.setValueAtTime(0.4, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.6);
+          osc.start();
+          osc.stop(ctx.currentTime + 1.6);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.3, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        }
+      } catch (e) {}
+    }
+
+    function speakText(text) {
+      if (!document.getElementById('sport-voice-enabled').checked) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'de-DE';
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    }
+
+    /* ==================== WORKOUTS & SPORT TIMER ==================== */
+    let workouts = [
+      {
+        id: 'w_default',
+        name: 'Ganzkörper Schnell-Start',
+        exercises: [
+          { id: 'e1', name: 'Hampelmänner', mode: 'time', duration: 30, reps: 15, tempo: 2, sets: 2, restSet: 15, restNext: 30, imageId: '', sound: 'voice' },
+          { id: 'e2', name: 'Kniebeugen', mode: 'reps_auto', duration: 30, reps: 10, tempo: 3, sets: 3, restSet: 20, restNext: 45, imageId: '', sound: 'voice' },
+          { id: 'e3', name: 'Liegestütze', mode: 'reps_manual', duration: 30, reps: 12, tempo: 3, sets: 2, restSet: 30, restNext: 0, imageId: '', sound: 'beep' }
+        ]
+      }
+    ];
+    let currentWorkoutId = 'w_default';
+
+    let sportState = {
+      running: false,
+      paused: false,
+      interval: null,
+      exIndex: 0,
+      currentSet: 1,
+      phase: 'idle', // 'work' | 'rest_set' | 'rest_next'
+      remainingSec: 0,
+      repCounter: 0,
+      repSubSec: 0
+    };
+
+    function renderWorkoutSelector() {
+      const sel = document.getElementById('workout-select');
+      sel.innerHTML = workouts.map(w => `<option value="${w.id}" ${w.id === currentWorkoutId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('');
+      renderExerciseList();
+    }
+
+    function selectWorkout(id) {
+      stopWorkout();
+      currentWorkoutId = id;
+      saveData();
+      renderExerciseList();
+    }
+
+    function createNewWorkout() {
+      const name = prompt('Name für das neue Workout:', 'Mein Training');
+      if (!name || !name.trim()) return;
+      const newW = { id: 'w_' + Date.now(), name: name.trim(), exercises: [] };
+      workouts.push(newW);
+      currentWorkoutId = newW.id;
+      saveData();
+      renderWorkoutSelector();
+    }
+
+    function deleteCurrentWorkout() {
+      if (workouts.length <= 1) {
+        alert('Mindestens ein Workout muss erhalten bleiben.');
+        return;
+      }
+      if (!confirm('Dieses Workout wirklich löschen?')) return;
+      workouts = workouts.filter(w => w.id !== currentWorkoutId);
+      currentWorkoutId = workouts[0].id;
+      saveData();
+      renderWorkoutSelector();
+    }
+
+    function getCurrentWorkout() {
+      return workouts.find(w => w.id === currentWorkoutId) || workouts[0];
+    }
+
+    function toggleExModeFields() {
+      const mode = document.getElementById('ex-mode').value;
+      document.getElementById('ex-duration-box').style.display = mode === 'time' ? 'block' : 'none';
+      document.getElementById('ex-reps-box').style.display = mode === 'time' ? 'none' : 'grid';
+      document.getElementById('ex-tempo-box').style.display = mode === 'reps_auto' ? 'block' : 'none';
+    }
+
+    function addExercise() {
+      const name = document.getElementById('ex-name').value.trim();
+      if (!name) {
+        alert('Bitte gib einen Namen für die Übung ein.');
+        return;
+      }
+      const ex = {
+        id: 'ex_' + Date.now(),
+        name,
+        mode: document.getElementById('ex-mode').value,
+        duration: Math.max(1, parseInt(document.getElementById('ex-duration').value) || 30),
+        reps: Math.max(1, parseInt(document.getElementById('ex-reps').value) || 10),
+        tempo: Math.max(1, parseInt(document.getElementById('ex-tempo').value) || 3),
+        sets: Math.max(1, parseInt(document.getElementById('ex-sets').value) || 3),
+        restSet: Math.max(0, parseInt(document.getElementById('ex-rest-set').value) || 0),
+        restNext: Math.max(0, parseInt(document.getElementById('ex-rest-next').value) || 0),
+        imageId: document.getElementById('ex-image-select').value,
+        sound: document.getElementById('ex-sound-select').value
+      };
+      getCurrentWorkout().exercises.push(ex);
+      document.getElementById('ex-name').value = '';
+      saveData();
+      renderExerciseList();
+    }
+
+    function removeExercise(id) {
+      const w = getCurrentWorkout();
+      w.exercises = w.exercises.filter(e => e.id !== id);
+      saveData();
+      renderExerciseList();
+    }
+
+    function renderExerciseList() {
+      const w = getCurrentWorkout();
+      const container = document.getElementById('exercise-list');
+      if (!w.exercises.length) {
+        container.innerHTML = '<p style="font-size:0.85rem;color:var(--muted);">Noch keine Übungen vorhanden. Füge unten eine hinzu!</p>';
+        return;
+      }
+      container.innerHTML = w.exercises.map((ex, idx) => {
+        let modeDesc = '';
+        if (ex.mode === 'time') modeDesc = `${ex.duration} Sek.`;
+        else if (ex.mode === 'reps_auto') modeDesc = `${ex.reps} Wdh. (à ${ex.tempo}s)`;
+        else modeDesc = `${ex.reps} Wdh. (manuell)`;
+
+        return `
+          <div class="exercise-item">
+            <div class="exercise-info">
+              <strong>${idx + 1}. ${escapeHtml(ex.name)} ${ex.imageId ? '🖼️' : ''}</strong>
+              <span>${ex.sets} Sätze × ${modeDesc} | Satzpause: ${ex.restSet}s | Danach: ${ex.restNext}s</span>
+            </div>
+            <button class="btn-danger btn-sm" onclick="removeExercise('${ex.id}')">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function startOrResumeWorkout() {
+      const w = getCurrentWorkout();
+      if (!w.exercises.length) {
+        alert('Bitte füge zuerst mindestens eine Übung hinzu.');
+        return;
+      }
+      if (sportState.running && !sportState.paused) return;
+
+      requestWakeLock();
+      if (sportState.paused) {
+        sportState.paused = false;
+        sportState.running = true;
+        startBackgroundKeepAlive(w.exercises[sportState.exIndex].name, `Satz ${sportState.currentSet}`);
+        runSportLoop();
+        return;
+      }
+
+      sportState.running = true;
+      sportState.paused = false;
+      sportState.exIndex = 0;
+      sportState.currentSet = 1;
+      beginSportWorkPhase();
+    }
+
+    function beginSportWorkPhase() {
+      const w = getCurrentWorkout();
+      const ex = w.exercises[sportState.exIndex];
+      sportState.phase = 'work';
+
+      // Bild anzeigen falls hinterlegt
+      const imgEl = document.getElementById('sport-ex-img');
+      const imgUrl = ex.imageId ? getMediaDataUrl(ex.imageId) : null;
+      if (imgUrl) {
+        imgEl.src = imgUrl;
+        imgEl.style.display = 'block';
+      } else {
+        imgEl.style.display = 'none';
+      }
+
+      // Sound / Ansage
+      const announcement = `Übung ${sportState.exIndex + 1}: ${ex.name}, Satz ${sportState.currentSet} von ${ex.sets}`;
+      if (ex.sound === 'beep') {
+        playSynthesizedTone('beep');
+        setTimeout(() => speakText(announcement), 350);
+      } else if (ex.sound && ex.sound.startsWith('media_')) {
+        playCustomAudio(ex.sound);
+        setTimeout(() => speakText(announcement), 800);
+      } else {
+        speakText(announcement);
+      }
+
+      sendBannerNotification(`🏋️ ${ex.name}`, `Satz ${sportState.currentSet} von ${ex.sets} gestartet`);
+      startBackgroundKeepAlive(`${ex.name} (Satz ${sportState.currentSet}/${ex.sets})`, w.name);
+
+      if (ex.mode === 'time') {
+        sportState.remainingSec = ex.duration;
+        document.getElementById('sport-manual-rep-box').style.display = 'none';
+      } else if (ex.mode === 'reps_auto') {
+        sportState.repCounter = 1;
+        sportState.repSubSec = ex.tempo;
+        sportState.remainingSec = ex.reps * ex.tempo;
+        document.getElementById('sport-manual-rep-box').style.display = 'none';
+      } else {
+        // Manuelle Wiederholungen
+        sportState.remainingSec = 0;
+        document.getElementById('sport-manual-rep-box').style.display = 'block';
+      }
+
+      updateSportUI();
+      runSportLoop();
+    }
+
+    function completeManualSet() {
+      if (!sportState.running) return;
+      document.getElementById('sport-manual-rep-box').style.display = 'none';
+      advanceSportStep();
+    }
+
+    function runSportLoop() {
+      clearInterval(sportState.interval);
+      sportState.interval = setInterval(() => {
+        if (!sportState.running || sportState.paused) return;
+
+        const w = getCurrentWorkout();
+        const ex = w.exercises[sportState.exIndex];
+
+        if (sportState.phase === 'work' && ex.mode === 'reps_manual') {
+          // Zählt hoch, bis User auf "Satz erledigt" tippt
+          sportState.remainingSec++;
+          updateSportUI();
+          return;
+        }
+
+        if (sportState.phase === 'work' && ex.mode === 'reps_auto') {
+          sportState.repSubSec--;
+          if (sportState.repSubSec <= 0 && sportState.repCounter < ex.reps) {
+            sportState.repCounter++;
+            sportState.repSubSec = ex.tempo;
+            playSynthesizedTone('beep');
+          }
+        }
+
+        sportState.remainingSec--;
+        if (sportState.remainingSec <= 3 && sportState.remainingSec > 0) {
+          playSynthesizedTone('beep');
+        }
+
+        if (sportState.remainingSec <= 0) {
+          advanceSportStep();
+        } else {
+          updateSportUI();
+        }
+      }, 1000);
+    }
+
+    function advanceSportStep() {
+      const w = getCurrentWorkout();
+      const ex = w.exercises[sportState.exIndex];
+
+      if (sportState.phase === 'work') {
+        // Prüfen ob noch weitere Sätze dieser Übung folgen
+        if (sportState.currentSet < ex.sets) {
+          if (ex.restSet > 0) {
+            sportState.phase = 'rest_set';
+            sportState.remainingSec = ex.restSet;
+            speakText(`Satzpause, ${ex.restSet} Sekunden`);
+            sendBannerNotification('⏸️ Satzpause', `${ex.restSet} Sekunden Pause vor Satz ${sportState.currentSet + 1}`);
+            startBackgroundKeepAlive('Satzpause', `Nächster: ${ex.name}`);
+            updateSportUI();
+            return;
+          } else {
+            sportState.currentSet++;
+            beginSportWorkPhase();
+            return;
+          }
+        } else {
+          // Übung komplett fertig -> nächste Übung?
+          if (sportState.exIndex + 1 < w.exercises.length) {
+            const nextEx = w.exercises[sportState.exIndex + 1];
+            if (ex.restNext > 0) {
+              sportState.phase = 'rest_next';
+              sportState.remainingSec = ex.restNext;
+              speakText(`Pause. Als nächstes: ${nextEx.name}`);
+              sendBannerNotification('⏭️ Übungspause', `Als nächstes: ${nextEx.name}`);
+              startBackgroundKeepAlive(`Pause → ${nextEx.name}`, w.name);
+              updateSportUI();
+              return;
+            } else {
+              sportState.exIndex++;
+              sportState.currentSet = 1;
+              beginSportWorkPhase();
+              return;
+            }
+          } else {
+            // Gesamtes Workout beendet!
+            finishWorkout();
+            return;
+          }
+        }
+      } else if (sportState.phase === 'rest_set') {
+        sportState.currentSet++;
+        beginSportWorkPhase();
+      } else if (sportState.phase === 'rest_next') {
+        sportState.exIndex++;
+        sportState.currentSet = 1;
+        beginSportWorkPhase();
+      }
+    }
+
+    function finishWorkout() {
+      clearInterval(sportState.interval);
+      sportState.running = false;
+      sportState.paused = false;
+      sportState.phase = 'idle';
+      playSynthesizedTone('gong');
+      speakText('Workout abgeschlossen! Starke Leistung!');
+      sendBannerNotification('🎉 Workout beendet!', 'Du hast alle Übungen erfolgreich abgeschlossen.');
+      stopBackgroundKeepAlive();
+
+      const box = document.getElementById('sport-player');
+      box.className = 'timer-display-box';
+      document.getElementById('sport-phase').textContent = 'FERTIG 🎉';
+      document.getElementById('sport-ex-name').textContent = 'Workout abgeschlossen!';
+      document.getElementById('sport-clock').textContent = '00:00';
+      document.getElementById('sport-sub').textContent = 'Super gemacht!';
+      document.getElementById('sport-ex-img').style.display = 'none';
+      document.getElementById('sport-manual-rep-box').style.display = 'none';
+    }
+
+    function pauseWorkout() {
+      if (!sportState.running) return;
+      sportState.paused = true;
+      clearInterval(sportState.interval);
+      document.getElementById('sport-phase').textContent = 'PAUSIERT';
+      stopBackgroundKeepAlive();
+    }
+
+    function stopWorkout() {
+      clearInterval(sportState.interval);
+      sportState.running = false;
+      sportState.paused = false;
+      sportState.phase = 'idle';
+      stopBackgroundKeepAlive();
+
+      const box = document.getElementById('sport-player');
+      box.className = 'timer-display-box';
+      document.getElementById('sport-phase').textContent = 'BEREIT';
+      document.getElementById('sport-ex-name').textContent = getCurrentWorkout().name;
+      document.getElementById('sport-clock').textContent = '00:00';
+      document.getElementById('sport-sub').textContent = 'Tippe auf Start, um loszulegen';
+      document.getElementById('sport-ex-img').style.display = 'none';
+      document.getElementById('sport-manual-rep-box').style.display = 'none';
+    }
+
+    function updateSportUI() {
+      const w = getCurrentWorkout();
+      const ex = w.exercises[sportState.exIndex];
+      const box = document.getElementById('sport-player');
+
+      if (sportState.phase === 'work') {
+        box.className = 'timer-display-box phase-work';
+        document.getElementById('sport-phase').textContent = `ÜBUNG ${sportState.exIndex + 1}/${w.exercises.length} • SATZ ${sportState.currentSet}/${ex.sets}`;
+        document.getElementById('sport-ex-name').textContent = ex.name;
+
+        if (ex.mode === 'reps_auto') {
+          document.getElementById('sport-clock').textContent = `${sportState.repCounter} / ${ex.reps}`;
+          document.getElementById('sport-sub').textContent = `Wiederholungen (noch ${sportState.remainingSec}s)`;
+        } else if (ex.mode === 'reps_manual') {
+          document.getElementById('sport-clock').textContent = `${ex.reps} Wdh.`;
+          document.getElementById('sport-sub').textContent = `Laufende Zeit: ${formatTime(sportState.remainingSec)}`;
+        } else {
+          document.getElementById('sport-clock').textContent = formatTime(sportState.remainingSec);
+          document.getElementById('sport-sub').textContent = 'Bleib dran!';
+        }
+      } else {
+        box.className = 'timer-display-box phase-rest';
+        document.getElementById('sport-phase').textContent = sportState.phase === 'rest_set' ? 'SATZPAUSE' : 'NÄCHSTE ÜBUNG FOLGT';
+        const nextName = sportState.phase === 'rest_set'
+          ? `${ex.name} (Satz ${sportState.currentSet + 1})`
+          : (w.exercises[sportState.exIndex + 1]?.name || '');
+        document.getElementById('sport-ex-name').textContent = `Pause • Gleich: ${nextName}`;
+        document.getElementById('sport-clock').textContent = formatTime(sportState.remainingSec);
+        document.getElementById('sport-sub').textContent = 'Kurz durchatmen';
+      }
+    }
+
+    /* ==================== LERN-TIMER ==================== */
+    let studyState = {
+      totalSec: 25 * 60,
+      remainingSec: 25 * 60,
+      running: false,
+      paused: false,
+      interval: null
+    };
+
+    function setStudyMinutes(mins) {
+      document.getElementById('study-min-input').value = mins;
+      document.getElementById('study-sec-input').value = 0;
+      updateStudyFromInputs();
+    }
+
+    function updateStudyFromInputs() {
+      if (studyState.running) return;
+      const m = Math.max(0, parseInt(document.getElementById('study-min-input').value) || 0);
+      const s = Math.max(0, Math.min(59, parseInt(document.getElementById('study-sec-input').value) || 0));
+      studyState.totalSec = m * 60 + s;
+      studyState.remainingSec = studyState.totalSec;
+      document.getElementById('study-clock').textContent = formatTime(studyState.remainingSec);
+    }
+
+    function startStudyTimer() {
+      if (studyState.remainingSec <= 0) updateStudyFromInputs();
+      if (studyState.remainingSec <= 0) return;
+      if (studyState.running && !studyState.paused) return;
+
+      studyState.running = true;
+      studyState.paused = false;
+      document.getElementById('study-phase').textContent = 'KONZENTRATION LÄUFT';
+      startBackgroundKeepAlive('Fokus-Lernzeit läuft', 'ProTimer Lernmodus');
+
+      clearInterval(studyState.interval);
+      studyState.interval = setInterval(() => {
+        if (!studyState.running || studyState.paused) return;
+        studyState.remainingSec--;
+        document.getElementById('study-clock').textContent = formatTime(studyState.remainingSec);
+
+        if (studyState.remainingSec <= 0) {
+          finishStudyTimer();
+        }
+      }, 1000);
+    }
+
+    function pauseStudyTimer() {
+      if (!studyState.running) return;
+      studyState.paused = true;
+      clearInterval(studyState.interval);
+      document.getElementById('study-phase').textContent = 'PAUSIERT';
+      stopBackgroundKeepAlive();
+    }
+
+    function resetStudyTimer() {
+      clearInterval(studyState.interval);
+      studyState.running = false;
+      studyState.paused = false;
+      updateStudyFromInputs();
+      document.getElementById('study-phase').textContent = 'FOKUS-MODUS';
+      stopBackgroundKeepAlive();
+    }
+
+    function finishStudyTimer() {
+      clearInterval(studyState.interval);
+      studyState.running = false;
+      studyState.paused = false;
+      document.getElementById('study-phase').textContent = 'LERNZEIT BEENDET';
+      stopBackgroundKeepAlive();
+      triggerStudyAlarm();
+    }
+
+    function testStudyAlarm() {
+      triggerStudyAlarm(true);
+    }
+
+    function triggerStudyAlarm(isTest = false) {
+      const hsActive = isHeadsetActive();
+      const soundChoice = hsActive
+        ? document.getElementById('study-hs-sound').value
+        : document.getElementById('study-nohs-sound').value;
+      const visualChoice = hsActive
+        ? document.getElementById('study-hs-visual').value
+        : document.getElementById('study-nohs-visual').value;
+      const imageId = hsActive
+        ? document.getElementById('study-hs-image').value
+        : document.getElementById('study-nohs-image').value;
+
+      // 1. Sperrbildschirm-Banner
+      if (!isTest) {
+        sendBannerNotification(
+          '📚 Lernzeit abgelaufen!',
+          hsActive ? 'Headset-Modus: Zeit für eine Pause.' : 'Lautlos-Modus: Dein Fokus-Block ist fertig.'
+        );
+      }
+
+      // 2. Akustische Reaktion
+      if (soundChoice === 'gong') {
+        playSynthesizedTone('gong');
+      } else if (soundChoice && soundChoice.startsWith('media_')) {
+        playCustomAudio(soundChoice);
+      }
+
+      // 3. Visuelle Bildschirm-Reaktion
+      if (visualChoice !== 'none') {
+        const overlay = document.getElementById('visual-alert-overlay');
+        const imgEl = document.getElementById('alert-custom-img');
+        overlay.className = 'active';
+        imgEl.style.display = 'none';
+
+        if (visualChoice === 'blink') {
+          overlay.classList.add('effect-blink');
+        } else if (visualChoice === 'color') {
+          overlay.classList.add('effect-color');
+        } else if (visualChoice === 'image') {
+          overlay.classList.add('effect-image');
+          const url = imageId ? getMediaDataUrl(imageId) : null;
+          if (url) {
+            imgEl.src = url;
+            imgEl.style.display = 'block';
+          }
+        }
+        document.getElementById('alert-title').textContent = isTest ? 'Vorschau: Zeit abgelaufen!' : 'Lernzeit abgelaufen!';
+      }
+    }
+
+    function dismissVisualAlert() {
+      const overlay = document.getElementById('visual-alert-overlay');
+      overlay.className = '';
+      activeCustomPlayer.pause();
+      activeCustomPlayer.currentTime = 0;
+    }
+
+    /* ==================== NAVIGATION & PERSISTENCE ==================== */
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btnEl.classList.add('active');
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function saveData() {
+      localStorage.setItem('protimer_workouts', JSON.stringify(workouts));
+      localStorage.setItem('protimer_current_workout', currentWorkoutId);
+    }
+
+    function saveSettings() {
+      const settings = {
+        headsetMode,
+        voiceEnabled: document.getElementById('sport-voice-enabled').checked,
+        keepAwake: document.getElementById('sport-keep-awake').checked,
+        hsSound: document.getElementById('study-hs-sound').value,
+        hsVisual: document.getElementById('study-hs-visual').value,
+        hsImage: document.getElementById('study-hs-image').value,
+        nohsSound: document.getElementById('study-nohs-sound').value,
+        nohsVisual: document.getElementById('study-nohs-visual').value,
+        nohsImage: document.getElementById('study-nohs-image').value
+      };
+      localStorage.setItem('protimer_settings', JSON.stringify(settings));
+    }
+
+    async function loadAll() {
+      await initDB();
+      await refreshMediaLists();
+
+      const savedWorkouts = localStorage.getItem('protimer_workouts');
+      if (savedWorkouts) {
+        try { workouts = JSON.parse(savedWorkouts); } catch (e) {}
+      }
+      const savedCurr = localStorage.getItem('protimer_current_workout');
+      if (savedCurr && workouts.some(w => w.id === savedCurr)) {
+        currentWorkoutId = savedCurr;
+      }
+
+      const savedSettings = localStorage.getItem('protimer_settings');
+      if (savedSettings) {
+        try {
+          const s = JSON.parse(savedSettings);
+          headsetMode = s.headsetMode || 'auto';
+          document.getElementById('sport-voice-enabled').checked = s.voiceEnabled !== false;
+          document.getElementById('sport-keep-awake').checked = s.keepAwake !== false;
+          if (s.hsSound) document.getElementById('study-hs-sound').value = s.hsSound;
+          if (s.hsVisual) document.getElementById('study-hs-visual').value = s.hsVisual;
+          if (s.hsImage) document.getElementById('study-hs-image').value = s.hsImage;
+          if (s.nohsSound) document.getElementById('study-nohs-sound').value = s.nohsSound;
+          if (s.nohsVisual) document.getElementById('study-nohs-visual').value = s.nohsVisual;
+          if (s.nohsImage) document.getElementById('study-nohs-image').value = s.nohsImage;
+        } catch (e) {}
+      }
+
+      renderWorkoutSelector();
+      updateNotifButton();
+      checkAudioDevices();
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
